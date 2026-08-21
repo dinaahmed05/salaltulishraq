@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Salatul Ishraq — 100 Days Challenge</title>
+<style>
+  :root{
+    --bg: #1c1607; --card: #29200e; --accent: #f0b94a; --accent-soft: #4f3d17;
+    --text: #faf2df; --muted: #c9b280; --done: #a5811e;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background: radial-gradient(circle at top, #e08a1e, #5c3a08);
+    color: var(--text);
+    min-height:100vh;
+    padding: 24px 16px 60px;
+  }
+  .wrap{ max-width: 720px; margin: 0 auto; }
+  header{ text-align:center; margin-bottom: 20px; }
+  header h1{
+    font-size: 1.6rem;
+    margin: 0 0 4px;
+    letter-spacing: 0.5px;
+  }
+  header .arabic{
+    font-size: 2rem;
+    color: var(--accent);
+    margin-bottom: 6px;
+  }
+  header p{ color: var(--muted); margin: 4px 0 0; font-size: 0.9rem; }
+
+  .progress-card{
+    background: var(--card);
+    border: 1px solid var(--accent-soft);
+    border-radius: 14px;
+    padding: 18px 20px;
+    margin-bottom: 22px;
+  }
+  .progress-top{
+    display:flex; justify-content:space-between; align-items:baseline;
+    margin-bottom: 10px;
+  }
+  .progress-top .count{ font-size: 1.8rem; font-weight:700; color: var(--accent); }
+  .progress-top .label{ color: var(--muted); font-size: 0.85rem; }
+  .bar-bg{
+    background: #170f05;
+    border-radius: 20px;
+    height: 14px;
+    overflow: hidden;
+    border: 1px solid var(--accent-soft);
+  }
+  .bar-fill{
+    height: 100%;
+    background: linear-gradient(90deg, var(--done), var(--accent));
+    width: 0%;
+    transition: width 0.3s ease;
+  }
+
+  .controls{
+    display:flex; gap:10px; justify-content:center; margin-bottom: 22px; flex-wrap: wrap;
+  }
+  button{
+    background: var(--accent-soft);
+    color: var(--text);
+    border: 1px solid var(--accent);
+    padding: 8px 14px;
+    border-radius: 8px;
+    cursor:pointer;
+    font-size: 0.85rem;
+  }
+  button:hover{ background: var(--accent); color:#1c1607; }
+  button.danger{ border-color:#a05050; }
+  button.danger:hover{ background:#a05050; color:#fff; }
+
+  .grid{
+    display:grid;
+    grid-template-columns: repeat(auto-fill, minmax(52px, 1fr));
+    gap: 8px;
+  }
+  .tick{
+    aspect-ratio: 1;
+    display:flex; align-items:center; justify-content:center;
+    background: var(--card);
+    border: 1px solid var(--accent-soft);
+    border-radius: 8px;
+    font-size: 0.85rem;
+    color: var(--muted);
+    cursor:pointer;
+    user-select:none;
+    transition: all 0.15s ease;
+  }
+  .tick:hover{ border-color: var(--accent); }
+  .tick.done{
+    background: linear-gradient(160deg, var(--done), #7a5f18);
+    color: #fff;
+    border-color: var(--accent);
+    font-weight:600;
+  }
+
+  footer{
+    text-align:center;
+    margin-top: 28px;
+    color: var(--muted);
+    font-size: 0.8rem;
+    line-height: 1.5;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="arabic">صَلَاةُ الإِشْرَاق</div>
+    <h1>Salatul Ishraq — 100 Days Challenge</h1>
+    <p>Tap a box each morning you pray Ishraq shortly after sunrise</p>
+  </header>
+
+  <div class="progress-card">
+    <div class="progress-top">
+      <span class="count" id="countLabel">0 / 100</span>
+      <span class="label" id="pctLabel">0%</span>
+    </div>
+    <div class="bar-bg"><div class="bar-fill" id="barFill"></div></div>
+  </div>
+
+  <div class="controls">
+    <button id="resetBtn" class="danger">Reset all</button>
+  </div>
+
+  <div class="grid" id="grid"></div>
+
+  <footer>
+    Your progress is saved automatically on this device.<br>
+    "مَنْ صَلَّى الْغَدَاةَ فِي جَمَاعَةٍ ثُمَّ قَعَدَ يَذْكُرُ اللَّهَ حَتَّى تَطْلُعَ الشَّمْسُ ثُمَّ صَلَّى رَكْعَتَيْنِ كَانَتْ لَهُ كَأَجْرِ حَجَّةٍ وَعُمْرَةٍ" — the reward tied to sitting after Fajr until sunrise, then praying two rakats.
+  </footer>
+</div>
+
+<script>
+  const TOTAL = 100;
+  const STORAGE_KEY = 'salatul_ishraq_100days_progress';
+  const grid = document.getElementById('grid');
+  const countLabel = document.getElementById('countLabel');
+  const pctLabel = document.getElementById('pctLabel');
+  const barFill = document.getElementById('barFill');
+  const resetBtn = document.getElementById('resetBtn');
+
+  let state = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+  if(state.length !== TOTAL){ state = new Array(TOTAL).fill(false); }
+
+  function save(){ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+
+  function render(){
+    grid.innerHTML = '';
+    let count = 0;
+    for(let i=0;i<TOTAL;i++){
+      if(state[i]) count++;
+      const cell = document.createElement('div');
+      cell.className = 'tick' + (state[i] ? ' done' : '');
+      cell.textContent = state[i] ? '✓' : (i+1);
+      cell.addEventListener('click', () => {
+        state[i] = !state[i];
+        save();
+        render();
+      });
+      grid.appendChild(cell);
+    }
+    countLabel.textContent = `${count} / ${TOTAL}`;
+    pctLabel.textContent = `${Math.round((count/TOTAL)*100)}%`;
+    barFill.style.width = `${(count/TOTAL)*100}%`;
+  }
+
+  resetBtn.addEventListener('click', () => {
+    if(confirm('Reset all progress back to 0?')){
+      state = new Array(TOTAL).fill(false);
+      save();
+      render();
+    }
+  });
+
+  render();
+</script>
+</body>
+</html>
